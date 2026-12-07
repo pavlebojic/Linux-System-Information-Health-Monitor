@@ -133,3 +133,90 @@ ps -eo pid,user,%mem,comm --sort=-%mem --no-headers | head -n 5 |
 while read -r PID USER MEM COMMAND; do
     printf "%-10s %-12s %-8s %s\n" "$PID" "$USER" "$MEM" "$COMMAND"
 done
+
+
+echo ""
+echo "=================================="
+echo "       System Healt Checks"
+echo "=================================="
+echo""
+
+TOTAL_CPU=$(grep '^cpu ' /proc/stat | awk '{print $2+$3+$4+$5+$6+$7+$8+$9}')
+IDLE_CPU=$(grep '^cpu ' /proc/stat | awk '{print $5}')
+CPU_USAGE=$(awk -v Total="$TOTAL_CPU" -v Idle="$IDLE_CPU" 'BEGIN { printf "%.2f", ((Total-Idle)/Total)*100 }')
+if awk -v CPU="$CPU_USAGE" 'BEGIN {exit !(CPU > 80)}'; then
+    CPU_STATUS="WARNING"
+else
+    CPU_STATUS="HEALTHY"
+fi
+TOTAL_RAM=$(free -b | awk '/^Mem:/ {print $2}')
+USED_RAM=$(free -b | awk '/^Mem:/ {print $3}')
+RAM_USAGE=$(awk -v USED="$USED_RAM" -v TOTAL="$TOTAL_RAM" 'BEGIN { printf "%.2f", (USED / TOTAL) * 100 }')
+if awk -v RAM="$RAM_USAGE" 'BEGIN {exit !(RAM > 80)}'; then
+    RAM_STATUS="WARNING"
+else
+    RAM_STATUS="HEALTHY"
+fi
+DISK_USAGE=$(df -P / | awk 'NR==2 {gsub("%","",$5); print $5}')
+if awk -v DISK="$DISK_USAGE" 'BEGIN {exit !(DISK > 80)}'; then
+    DISK_STATUS="WARNING"
+else
+    DISK_STATUS="HEALTHY"
+fi
+TOTAL_SWAP=$(free -b | awk '/^Swap:/ {print $2}')
+USED_SWAP=$(free -b | awk '/^Swap:/ {print $3}')
+SWAP_USAGE=$(awk -v SWAPU="$USED_RAM" -v SWAPT="$TOTAL_RAM" 'BEGIN { printf "%.2f", (SWAPU / SWAPT) * 100 }')
+if awk -v SWAP="$SWAP_USAGE" 'BEGIN {exit !(SWAP > 80)}'; then
+    SWAP_STATUS="WARNING"
+else
+    SWAP_STATUS="HEALTHY"
+fi
+if ping -c 1 -W 2 1.1.1.1 > /dev/null 2>&1; then
+    INTERNET_STATUS="HEALTHY"
+    INTERNET_RESULT="Connected"
+else
+    INTERNET_STATUS="CRITICAL"
+    INTERNET_RESULT="Disconnected"
+fi
+
+printf "%-20s %-10s [%s]\n" "CPU Usage:" "$CPU_USAGE%" "$CPU_STATUS"
+printf "%-20s %-10s [%s]\n" "RAM Usage:" "$RAM_USAGE%" "$RAM_STATUS"
+printf "%-20s %-10s [%s]\n" "Disk Usage:" "$DISK_USAGE%" "$DISK_STATUS"
+printf "%-20s %-10s [%s]\n" "Swap Usage:" "$SWAP_USAGE%" "$SWAP_STATUS"
+printf "%-20s %-10s [%s]\n" "Internet:" "$INTERNET_RESULT" "$INTERNET_STATUS"
+
+echo ""
+echo "=================================="
+echo "        Dependency Check"
+echo "=================================="
+echo""
+
+REQUIRED_COMMANDS=("lscpu" "free" "df" "ip" "ps" "awk" "ping" "resolvectl")
+
+MISSING_COUNT=0
+
+for CMD in "${REQUIRED_COMMANDS[@]}"; do
+    if command -v "$CMD" > /dev/null 2>&1; then
+        printf "%-15s [%s]\n" "$CMD" "OK"
+    else
+        printf "%-15s [%s]\n" "$CMD" "MISSING"
+	MISSING_COUNT=$((MISSING_COUNT + 1))
+    fi
+done
+
+echo "----------------------------------------"
+
+if [[ "$MISSING_COUNT" -eq 0 ]]; then
+    echo "All required commands are available."
+else
+    echo "WARNING: $MISSING_COUNT command(s) missing."
+fi
+
+if [[ "$MISSING_COUNT" -gt 0 ]]; then
+    echo "ERROR: Cannot continue. Missing dependencies."
+    exit 1
+fi
+
+
+
+
