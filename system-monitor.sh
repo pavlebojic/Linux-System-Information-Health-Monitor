@@ -39,3 +39,27 @@ echo "1 minute: $LOAD_1"
 echo "5 minutes: $LOAD_5"
 echo "15 minutes: $LOAD_15"
 
+echo ""
+echo "=================================="
+echo "        Memory MONITORING"
+echo "=================================="
+echo""
+
+echo "Total RAM: $(free -h | awk '/^Mem:/ {print $2}')"
+echo "Used RAM: $(free -h | awk '/^Mem:/ {print $3}')"
+echo "Available RAM: $(free -h | awk '/^Mem:/ {print $7}')"
+echo "Free RAM: $(free -h | awk '/^Mem:/ {print $4}')"
+TOTAL_RAM=$(free -b | awk '/^Mem:/ {print $2}')
+USED_RAM=$(free -b | awk '/^Mem:/ {print $3}')
+RAM_USAGE=$(awk -v USED="$USED_RAM" -v TOTAL="$TOTAL_RAM" 'BEGIN { printf "%.2f", (USED / TOTAL) * 100 }')
+echo "RAM Usage: ${RAM_USAGE}%"
+echo""
+echo "Swap Total: $(free -h | awk '/^Swap:/ {print $2}')"
+echo "Swap Used: $(free -h | awk '/^Swap:/ {print $3}')"
+echo "Swap free: $(free -h | awk '/^Swap:/ {print $4}')"
+TOTAL_SWAP=$(free -b | awk '/^Swap:/ {print $2}')
+USED_SWAP=$(free -b | awk '/^Swap:/ {print $3}')
+SWAP_USAGE=$(awk -v SWAPU="$USED_RAM" -v SWAPT="$TOTAL_RAM" 'BEGIN { printf "%.2f", (SWAPU / SWAPT) * 100 }')
+echo "SWAP Usage: ${SWAP_USAGE}%"
+
+
