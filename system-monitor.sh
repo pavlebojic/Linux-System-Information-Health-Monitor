@@ -7,7 +7,7 @@ echo "=================================="
 echo "       LINUX SYSTEM MONITOR"
 echo "=================================="
 
-echo ""
+necho ""
 echo "System information"
 echo "__________________________________"
 echo ""
@@ -61,5 +61,19 @@ TOTAL_SWAP=$(free -b | awk '/^Swap:/ {print $2}')
 USED_SWAP=$(free -b | awk '/^Swap:/ {print $3}')
 SWAP_USAGE=$(awk -v SWAPU="$USED_RAM" -v SWAPT="$TOTAL_RAM" 'BEGIN { printf "%.2f", (SWAPU / SWAPT) * 100 }')
 echo "SWAP Usage: ${SWAP_USAGE}%"
+
+echo ""
+echo "=================================="
+echo "         Disk MONITORING"
+echo "=================================="
+echo""
+
+echo "Filesystem: $(df -h | awk 'NR == 2 {print $1}')"
+echo "Mount Point: $(df -h | awk 'NR == 2 {print $6}')"
+echo "Total Space: $(df -h | awk 'NR == 2 {print $2}')"
+echo "Used Space: $(df -h | awk 'NR == 2 {print $3}')"
+echo "Available Space: $(df -h | awk 'NR == 2 {print $4}')"
+echo "Disk Usage: $(df -h | awk 'NR == 2 {print $5}')"
+
 
 
