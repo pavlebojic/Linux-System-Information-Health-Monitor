@@ -101,3 +101,35 @@ fi
 echo "Internet Connectivity: $INTERNET_STATUS"
 
 
+echo ""
+echo "=================================="
+echo "       Process MONITORING"
+echo "=================================="
+echo""
+
+echo "Total Processes: $(ps -e --no-headers | wc -l)"
+echo "Running Processes: $(ps -e -o stat= | awk '$1 ~ /^R/ {count++} END {print count+0}')"
+echo "Stopped Processes: $(ps -e -o stat= | awk '$1 ~ /^T/ {count++} END {print count+0}')" 
+echo ""
+echo "----------------------------------------"
+echo "       TOP 5 CPU CONSUMING PROCESSES"
+echo "----------------------------------------"
+
+printf "%-10s %-12s %-8s %s\n" "PID" "USER" "CPU%" "COMMAND"
+
+ps -eo pid,user,%cpu,comm --sort=-%cpu --no-headers | head -n 5 |
+while read -r PID USER CPU COMMAND; do
+    printf "%-10s %-12s %-8s %s\n" "$PID" "$USER" "$CPU" "$COMMAND"
+done
+
+echo ""
+echo "----------------------------------------"
+echo "      TOP 5 MEMORY CONSUMING PROCESSES"
+echo "----------------------------------------"
+
+printf "%-10s %-12s %-8s %s\n" "PID" "USER" "MEM%" "COMMAND"
+
+ps -eo pid,user,%mem,comm --sort=-%mem --no-headers | head -n 5 |
+while read -r PID USER MEM COMMAND; do
+    printf "%-10s %-12s %-8s %s\n" "$PID" "$USER" "$MEM" "$COMMAND"
+done
