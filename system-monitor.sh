@@ -75,5 +75,29 @@ echo "Used Space: $(df -h | awk 'NR == 2 {print $3}')"
 echo "Available Space: $(df -h | awk 'NR == 2 {print $4}')"
 echo "Disk Usage: $(df -h | awk 'NR == 2 {print $5}')"
 
+echo ""
+echo "=================================="
+echo "       Network MONITORING"
+echo "=================================="
+echo""
+
+echo "Active Interface: $(ip -br link | awk 'NR == 2 {print $1}')"
+if [ -d "/sys/class/net/$ACTIVE_INTERFACE/wireless" ]; then
+    INTERFACE_TYPE="Wi-Fi"
+else
+    INTERFACE_TYPE="Ethernet"
+fi
+echo "Interface Type: $INTERFACE_TYPE"
+echo "Local IPv4: $(ip -4 addr show enp8s0 | awk '/inet / {print $2}')"
+DEFAULT_GATEWAY=$(ip route | awk '/default/ {print $3; exit}')
+echo "Default Gateway: $DEFAULT_GATEWAY"
+DNS_SERVER=$(resolvectl dns enp8s0 | awk -F': ' '{print $2}')
+echo "DNS Server: $DNS_SERVER"
+if ping -c 1 -W 2 1.1.1.1 > /dev/null 2>&1; then
+    INTERNET_STATUS="Connected"
+else
+    INTERNET_STATUS="Disconnected"
+fi
+echo "Internet Connectivity: $INTERNET_STATUS"
 
 
