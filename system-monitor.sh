@@ -22,3 +22,20 @@ echo ""
 echo "=================================="
 echo "       SYSTEM CHECK COMPLETE"
 echo "=================================="
+
+
+echo ""
+echo "=================================="
+echo "          CPU MONITORING"
+echo "=================================="
+echo""
+
+echo "CPU Model: $(lscpu | grep "Model name" | cut -d ':' -f 2 | xargs)"
+echo "CPU Archhitecture: $(uname -m)"
+echo "CPU Cores: $(lscpu| grep "Core(s) per socket:" | cut -d ":" -f 2| xargs)"
+read LOAD_1 LOAD_5 LOAD_15 < <(awk '{print $1, $2, $3}' /proc/loadavg)
+echo "CPU Load Average:"
+echo "1 minute: $LOAD_1"
+echo "5 minutes: $LOAD_5"
+echo "15 minutes: $LOAD_15"
+
