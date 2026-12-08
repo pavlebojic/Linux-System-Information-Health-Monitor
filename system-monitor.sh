@@ -7,7 +7,7 @@ echo "=================================="
 echo "       LINUX SYSTEM MONITOR"
 echo "=================================="
 
-necho ""
+echo ""
 echo "System information"
 echo "__________________________________"
 echo ""
@@ -33,7 +33,7 @@ echo""
 echo "CPU Model: $(lscpu | grep "Model name" | cut -d ':' -f 2 | xargs)"
 echo "CPU Archhitecture: $(uname -m)"
 echo "CPU Cores: $(lscpu| grep "Core(s) per socket:" | cut -d ":" -f 2| xargs)"
-read LOAD_1 LOAD_5 LOAD_15 < <(awk '{print $1, $2, $3}' /proc/loadavg)
+read -r LOAD_1 LOAD_5 LOAD_15 < <(awk '{print $1, $2, $3}' /proc/loadavg)
 echo "CPU Load Average:"
 echo "1 minute: $LOAD_1"
 echo "5 minutes: $LOAD_5"
@@ -59,7 +59,11 @@ echo "Swap Used: $(free -h | awk '/^Swap:/ {print $3}')"
 echo "Swap free: $(free -h | awk '/^Swap:/ {print $4}')"
 TOTAL_SWAP=$(free -b | awk '/^Swap:/ {print $2}')
 USED_SWAP=$(free -b | awk '/^Swap:/ {print $3}')
-SWAP_USAGE=$(awk -v SWAPU="$USED_RAM" -v SWAPT="$TOTAL_RAM" 'BEGIN { printf "%.2f", (SWAPU / SWAPT) * 100 }')
+if [ "$TOTAL_SWAP" -eq 0 ]; then
+	SWAP_USAGE=0.00
+else
+	SWAP_USAGE=$(awk -v SWAPU="$USED_SWAP" -v SWAPT="$TOTAL_SWAP" 'BEGIN { printf "%.2f", (SWAPU / SWAPT) * 100 }')
+fi
 echo "SWAP Usage: ${SWAP_USAGE}%"
 
 echo ""
@@ -79,26 +83,64 @@ echo ""
 echo "=================================="
 echo "       Network MONITORING"
 echo "=================================="
-echo""
+echo ""
 
-echo "Active Interface: $(ip -br link | awk 'NR == 2 {print $1}')"
-if [ -d "/sys/class/net/$ACTIVE_INTERFACE/wireless" ]; then
-    INTERFACE_TYPE="Wi-Fi"
+ACTIVE_INTERFACE=$(ip route show default | awk '
+{
+    interface = ""
+    metric = 0
+
+    for (i = 1; i <= NF; i++) {
+        if ($i == "dev")
+            interface = $(i+1)
+
+        if ($i == "metric")
+            metric = $(i+1)
+    }
+
+    if (interface != "" && (NR == 1 || metric < lowest)) {
+        lowest = metric
+        best_interface = interface
+    }
+}
+END {
+    print best_interface
+}')
+if [[ -z "$ACTIVE_INTERFACE" ]]; then
+    INTERNET_RESULT="N/A"
+elif ping -c 1 -W 2 1.1.1.1 > /dev/null 2>&1; then
+    INTERNET_RESULT="Connected"
 else
-    INTERFACE_TYPE="Ethernet"
+    INTERNET_RESULT="Disconnected"
 fi
-echo "Interface Type: $INTERFACE_TYPE"
-echo "Local IPv4: $(ip -4 addr show enp8s0 | awk '/inet / {print $2}')"
-DEFAULT_GATEWAY=$(ip route | awk '/default/ {print $3; exit}')
-echo "Default Gateway: $DEFAULT_GATEWAY"
-DNS_SERVER=$(resolvectl dns enp8s0 | awk -F': ' '{print $2}')
-echo "DNS Server: $DNS_SERVER"
-if ping -c 1 -W 2 1.1.1.1 > /dev/null 2>&1; then
-    INTERNET_STATUS="Connected"
+
+
+
+if [[ -z "$ACTIVE_INTERFACE" ]]; then
+   	 echo "No Active Interface found"
 else
-    INTERNET_STATUS="Disconnected"
+  	 echo "Active Interface: $ACTIVE_INTERFACE"
+	if [ -d "/sys/class/net/$ACTIVE_INTERFACE/wireless" ]; then
+   		 INTERFACE_TYPE="Wi-Fi"
+	else
+   		 INTERFACE_TYPE="Ethernet"
+	fi
+	echo "Interface Type: $INTERFACE_TYPE"
+	echo "Local IPv4: $(ip -4 addr show "$ACTIVE_INTERFACE" | awk '/inet / {print $2}')"
+	DEFAULT_GATEWAY=$(ip route | awk '/default/ {print $3; exit}')
+	echo "Default Gateway: $DEFAULT_GATEWAY"
+	DNS_SERVER=$(resolvectl dns "$ACTIVE_INTERFACE" | awk -F': ' '{print $2}')
+	echo "DNS Server: $DNS_SERVER"
+	
+	if [[ -z "$ACTIVE_INTERFACE" ]]; then
+		INTERNET_HEALTH="Unknown"
+	elif [[ "$INTERNET_RESULT" == "Connected" ]]; then
+    		INTERNET_HEALTH="Connected"
+	else
+    		INTERNET_HEALTH="Disconnected"
+	fi
+	echo "Internet Connectivity: $INTERNET_HEALTH"
 fi
-echo "Internet Connectivity: $INTERNET_STATUS"
 
 
 echo ""
@@ -141,14 +183,46 @@ echo "       System Healt Checks"
 echo "=================================="
 echo""
 
-TOTAL_CPU=$(grep '^cpu ' /proc/stat | awk '{print $2+$3+$4+$5+$6+$7+$8+$9}')
-IDLE_CPU=$(grep '^cpu ' /proc/stat | awk '{print $5}')
-CPU_USAGE=$(awk -v Total="$TOTAL_CPU" -v Idle="$IDLE_CPU" 'BEGIN { printf "%.2f", ((Total-Idle)/Total)*100 }')
-if awk -v CPU="$CPU_USAGE" 'BEGIN {exit !(CPU > 80)}'; then
+read -r TOTAL_1 IDLE_1 < <(
+    awk '/^cpu / {
+        total = 0
+        for (i = 2; i <= 9; i++)
+            total += $i
+
+        idle = $5 + $6
+        print total, idle
+    }' /proc/stat
+)
+sleep 1
+
+read -r TOTAL_2 IDLE_2 < <(
+    awk '/^cpu / {
+        total = 0
+        for (i = 2; i <= 9; i++)
+            total += $i
+
+        idle = $5 + $6
+        print total, idle
+    }' /proc/stat
+)
+DELTA_TOTAL=$((TOTAL_2 - TOTAL_1))
+DELTA_IDLE=$((IDLE_2 - IDLE_1))
+
+if (( DELTA_TOTAL > 0 )); then
+    CPU_USAGE=$(awk -v DI="$DELTA_IDLE" -v DT="$DELTA_TOTAL" 'BEGIN { printf "%.2f", ((DT-DI)/DT)*100 }')
+else
+    CPU_USAGE="N/A"
+fi
+
+
+if [[ "$CPU_USAGE" == "N/A" ]]; then
+    CPU_STATUS="UNKNOWN"
+elif awk -v CPU="$CPU_USAGE" 'BEGIN {exit !(CPU > 80)}'; then
     CPU_STATUS="WARNING"
 else
     CPU_STATUS="HEALTHY"
 fi
+
 TOTAL_RAM=$(free -b | awk '/^Mem:/ {print $2}')
 USED_RAM=$(free -b | awk '/^Mem:/ {print $3}')
 RAM_USAGE=$(awk -v USED="$USED_RAM" -v TOTAL="$TOTAL_RAM" 'BEGIN { printf "%.2f", (USED / TOTAL) * 100 }')
@@ -165,18 +239,24 @@ else
 fi
 TOTAL_SWAP=$(free -b | awk '/^Swap:/ {print $2}')
 USED_SWAP=$(free -b | awk '/^Swap:/ {print $3}')
-SWAP_USAGE=$(awk -v SWAPU="$USED_RAM" -v SWAPT="$TOTAL_RAM" 'BEGIN { printf "%.2f", (SWAPU / SWAPT) * 100 }')
+if [ "$TOTAL_SWAP" -eq 0 ]; then
+        SWAP_USAGE=0.00
+else
+        SWAP_USAGE=$(awk -v SWAPU="$USED_SWAP" -v SWAPT="$TOTAL_SWAP" 'BEGIN { printf "%.2f", (SWAPU / SWAPT) * 100 }')
+fi
+
 if awk -v SWAP="$SWAP_USAGE" 'BEGIN {exit !(SWAP > 80)}'; then
     SWAP_STATUS="WARNING"
 else
     SWAP_STATUS="HEALTHY"
 fi
-if ping -c 1 -W 2 1.1.1.1 > /dev/null 2>&1; then
+
+if [[ -z "$ACTIVE_INTERFACE" ]]; then
+    INTERNET_STATUS="UNKNOWN"
+elif [[ "$INTERNET_RESULT" == "Connected" ]]; then
     INTERNET_STATUS="HEALTHY"
-    INTERNET_RESULT="Connected"
 else
     INTERNET_STATUS="CRITICAL"
-    INTERNET_RESULT="Disconnected"
 fi
 
 printf "%-20s %-10s [%s]\n" "CPU Usage:" "$CPU_USAGE%" "$CPU_STATUS"

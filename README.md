@@ -1,89 +1,184 @@
-# My-First-DevOps-Project
-
 # Linux System Information & Health Monitor
 
-Project Overview
+A Bash-based system monitoring tool that collects and displays essential Linux system information, resource usage, network connectivity, running processes, and basic system health indicators.
 
-Linux System Information & Health Monitor is a Bash-based tool designed to collect and display essential information about the hardware and operating environment on which it runs.
+This project was developed as a hands-on learning exercise in Linux system administration, Bash scripting, and DevOps fundamentals.
 
-The script monitors various system resources, including CPU usage, RAM and swap memory, disk space, network connectivity, and running processes. It also performs basic system health checks and verifies the availability of required system dependencies.
+## Features
 
-Monitored Resources
+The script provides the following monitoring capabilities:
 
-System Information – Hostname, operating system, kernel version, current user, and uptime.
+### 1. System Information
+- Hostname
+- Operating system
+- Kernel version
+- Current user
+- System uptime
 
-CPU Monitoring – CPU model, architecture, core count, and usage.
+### 2. CPU Monitoring
+- CPU model
+- CPU architecture
+- Number of CPU cores
+- System load average (1, 5, and 15 minutes)
 
-Memory Monitoring – RAM and swap usage.
+### 3. Memory & Swap Monitoring
+- Total RAM
+- Used and available RAM
+- Free RAM
+- RAM usage percentage
+- Total and used swap
+- Swap usage percentage
 
-Disk Monitoring – Filesystem storage utilization.
+### 4. Disk Monitoring
+- Filesystem information
+- Mount point
+- Total disk space
+- Used and available space
+- Disk usage percentage
 
-Network Monitoring – Network interfaces, IP address, gateway, DNS, and internet connectivity.
+### 5. Network Monitoring
+- Active network interface detection
+- Interface type (Ethernet/Wi-Fi)
+- Local IPv4 address
+- Default gateway
+- DNS server
+- Internet connectivity check
 
-Process Monitoring – Running, sleeping, and stopped processes, including top CPU and memory consumers.
+### 6. Process Monitoring
+- Total number of processes
+- Running processes
+- Stopped processes
+- Top 5 CPU-consuming processes
+- Top 5 memory-consuming processes
 
-System Health Checks – Basic resource threshold monitoring and status reporting.
+### 7. System Health Checks
+The script evaluates basic system health indicators and assigns a status:
 
-Dependency Checks – Verification of required system commands.
+- `HEALTHY` – resource usage is within the configured threshold.
+- `WARNING` – resource usage exceeds the configured warning threshold.
+- `CRITICAL` – a critical condition has been detected.
+- `UNKNOWN` – a health status cannot be determined.
 
-Project Motivation
+### 8. Dependency Check
+Checks whether the required system commands are available before relying on them.
 
-This project was created as a practical learning exercise to develop Linux administration and Bash scripting skills through hands-on experience with system monitoring, resource management, command-line utilities, and automation.
+## Technologies Used
 
+- **Bash** – scripting and automation
+- **Linux CLI** – system administration and monitoring
+- **AWK** – text processing and calculations
+- **procfs** – retrieving kernel and system information
+- **ShellCheck** – static analysis and script quality
+- **Git & GitHub** – version control and project management
 
-##Technologies Used
+## Requirements
 
-Programming & Scripting
+The script is designed for Linux systems and requires Bash 4.0 or newer.
 
-Bash – Main scripting language used to develop the system monitoring tool.
+Required commands:
 
-GNU Awk (gawk) – Used for text processing, data extraction, and numerical calculations.
+- `lscpu`
+- `free`
+- `df`
+- `ip`
+- `ps`
+- `awk`
+- `ping`
+- `resolvectl`
 
-Operating System & Filesystem
+On CachyOS and other Arch-based distributions, these commands are provided by packages such as `util-linux`, `procps-ng`, `coreutils`, `iproute2`, `gawk`, `iputils`, and `systemd`.
 
-Linux (CachyOS) – Development and execution environment.
+## Installation & Usage
 
-/proc filesystem – Used to retrieve CPU statistics and system information.
+Clone the repository:
 
-/sys filesystem – Used to inspect network interface properties.
+```bash
+git clone https://github.com/paylebojic/My-First-DevOps-Project.git
+```
 
-Linux System Utilities
+Navigate to the project directory:
 
-Coreutils – Utilities such as cut, head, wc, and whoami.
+```bash
+cd My-First-DevOps-Project
+```
 
-iproute2 – Network interface and routing information.
+Make the script executable:
 
-procps-ng – Process and memory monitoring utilities.
+```bash
+chmod +x system-monitor.sh
+```
 
-util-linux – System information utilities such as lscpu.
+Run the monitoring script:
 
-Version Control
+```bash
+./system-monitor.sh
+```
 
-Git – Source code version control.
+Alternatively, run it directly with Bash:
 
-GitHub – Remote repository hosting and project management.
+```bash
+bash system-monitor.sh
+```
 
+## Code Validation
 
-#### Requirements
+Validate Bash syntax:
 
-### System Requirements
-- A Linux-based operating system.
-- Bash 5.0 or newer.
-- Access to standard Linux system utilities.
-- Network connectivity for internet availability checks.
+```bash
+bash -n system-monitor.sh
+```
 
-### Required Dependencies
+Run ShellCheck:
 
-The following system utilities are required:
+```bash
+shellcheck system-monitor.sh
+```
 
-| Utility | Package (Arch Linux) | Purpose |
-|---|---|---|
-| `awk` | gawk | Data processing and calculations |
-| `ip` | iproute2 | Network monitoring |
-| `ps`, `free` | procps-ng | Process and memory monitoring |
-| `ping` | iputils | Network connectivity checks |
-| `lscpu` | util-linux | CPU information |
-| `resolvectl` | systemd | DNS information |
-| Standard utilities | coreutils, grep | Text processing and system information |
+## Project Structure
 
-**Note:** The project is developed and tested on CachyOS Linux. Package names may differ across Linux distributions.
+```text
+linux-system-monitor/
+│
+├── docs/
+│
+├── reports/
+│
+├── system-monitor.sh
+│
+└── README.md
+```
+
+## Learning Objectives
+
+Through this project, I practiced:
+
+- Working with the Linux command line.
+- Understanding Linux system resources and processes.
+- Writing Bash scripts using variables, conditionals, loops, and functions.
+- Collecting system information through Linux utilities and `/proc`.
+- Processing command output using AWK.
+- Detecting network interfaces dynamically.
+- Implementing basic health checks and status reporting.
+- Debugging and validating scripts using ShellCheck.
+- Managing projects with Git and GitHub.
+
+## Future Improvements
+
+Planned features and improvements:
+
+- Logging monitoring results to files.
+- Generating timestamped system reports.
+- Configurable CPU, RAM, and disk usage thresholds.
+- Historical monitoring and resource usage tracking.
+- Automated periodic monitoring.
+- Improved error handling and support for different Linux distributions.
+
+## Project Status
+
+**Version:** 0.1.0 – Initial Development
+
+This project is actively being developed as part of my journey toward Linux System Administration and DevOps engineering.
+
+---
+
+**Author:** GitHub – [@paylebojic](https://github.com/paylebojic)
