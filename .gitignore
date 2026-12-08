@@ -1,0 +1,12 @@
+# Temporary files
+*.tmp
+*.log
+
+# Backup files
+*~
+*.bak
+*.swp
+
+# Generated reports
+reports/*
+!reports/.gitkeep
