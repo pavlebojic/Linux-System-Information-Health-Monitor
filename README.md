@@ -173,6 +173,17 @@ Planned features and improvements:
 - Automated periodic monitoring.
 - Improved error handling and support for different Linux distributions.
 
+## Screenshots
+
+### System Overview
+![System Overview](docs/screenshots/system-overview.png)
+
+### Network and Process Monitoring
+![Network and Processes](docs/screenshots/network-processes.png)
+
+### System Health Checks
+![System Health](docs/screenshots/system-health.png)
+
 ## Project Status
 
 **Version:** 0.1.0 – Initial Development
