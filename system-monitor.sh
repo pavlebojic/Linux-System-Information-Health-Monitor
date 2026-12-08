@@ -1,5 +1,39 @@
 #!/bin/bash
 
+# Logging configuration
+TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
+REPORT_FILE="reports/system-report-$TIMESTAMP.log"
+
+mkdir -p reports
+exec > >(tee "$REPORT_FILE") 2>&1
+
+
+# Logging function
+# Logging function
+log_message() {
+
+    # Check required arguments
+    if [[ $# -lt 2 ]]; then
+        echo "ERROR: log_message requires a level and a message" >&2
+        return 1
+    fi
+
+    # Validate log level
+    case "$1" in
+        INFO|WARNING|ERROR)
+            ;;
+        *)
+            echo "ERROR: Invalid log level: $1" >&2
+            return 1
+            ;;
+    esac
+
+    # Print formatted log message
+    echo "$(date +"%Y-%m-%d %H:%M:%S") [$1] $2"
+}
+
+log_message "INFO" "System monitoring started"
+
 # Linux System Information & Health Monitor
 # Project 01 - DevOps Learning Portfolio
 
@@ -20,18 +54,12 @@ echo "Uptime: $(uptime -p)"
 
 echo ""
 echo "=================================="
-echo "       SYSTEM CHECK COMPLETE"
-echo "=================================="
-
-
-echo ""
-echo "=================================="
 echo "          CPU MONITORING"
 echo "=================================="
 echo""
 
 echo "CPU Model: $(lscpu | grep "Model name" | cut -d ':' -f 2 | xargs)"
-echo "CPU Archhitecture: $(uname -m)"
+echo "CPU Architecture: $(uname -m)"
 echo "CPU Cores: $(lscpu| grep "Core(s) per socket:" | cut -d ":" -f 2| xargs)"
 read -r LOAD_1 LOAD_5 LOAD_15 < <(awk '{print $1, $2, $3}' /proc/loadavg)
 echo "CPU Load Average:"
@@ -56,7 +84,7 @@ echo "RAM Usage: ${RAM_USAGE}%"
 echo""
 echo "Swap Total: $(free -h | awk '/^Swap:/ {print $2}')"
 echo "Swap Used: $(free -h | awk '/^Swap:/ {print $3}')"
-echo "Swap free: $(free -h | awk '/^Swap:/ {print $4}')"
+echo "Swap Free: $(free -h | awk '/^Swap:/ {print $4}')"
 TOTAL_SWAP=$(free -b | awk '/^Swap:/ {print $2}')
 USED_SWAP=$(free -b | awk '/^Swap:/ {print $3}')
 if [ "$TOTAL_SWAP" -eq 0 ]; then
@@ -179,7 +207,7 @@ done
 
 echo ""
 echo "=================================="
-echo "       System Healt Checks"
+echo "      System Health Checks"
 echo "=================================="
 echo""
 
@@ -297,6 +325,10 @@ if [[ "$MISSING_COUNT" -gt 0 ]]; then
     exit 1
 fi
 
+echo ""
+echo "=================================="
+echo "   SYSTEM INFORMATION COMPLETE"
+echo "=================================="
 
 
-
+log_message "INFO" "System monitoring completed"
