@@ -186,7 +186,7 @@ Planned features and improvements:
 
 ## Project Status
 
-**Version:** 0.1.0 – Initial Development
+**Version:** 1.0.0
 
 This project is actively being developed as part of my journey toward Linux System Administration and DevOps engineering.
 
